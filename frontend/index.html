@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CanopyQuest</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌳</text></svg>">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">🌳 <span>CanopyQuest</span></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="home" role="tab">Dashboard</button>
+    <button class="tab" data-tab="hood" role="tab">Neighbourhood</button>
+    <button class="tab" data-tab="profile" role="tab">Profile</button>
+  </nav>
+  <div class="topright">
+    <div class="clock" id="clock" aria-live="off"><span id="clockTime">--:--</span><small id="clockDate"></small></div>
+    <label class="switcher" title="Switch user">
+      <span class="avatar sm" id="meAvatar"></span>
+      <select id="userSelect" aria-label="Current user"></select>
+    </label>
+  </div>
+</header>
+
+<main>
+<!-- ============ DASHBOARD & QUICK CONTROLS ============ -->
+<section id="tab-home" class="tabpane active">
+  <div class="headline" id="headline"></div>
+  <div class="grid home">
+    <div class="col">
+      <div class="card" id="logCard">
+        <h2>One-tap logging</h2>
+        <div class="row dist">
+          <label for="km">Distance</label>
+          <input id="km" type="number" min="0.1" max="500" step="0.1" value="6" inputmode="decimal"> <span>km</span>
+          <div class="chips">
+            <button class="chip" data-km="1">1</button><button class="chip" data-km="3">3</button>
+            <button class="chip active" data-km="6">6</button><button class="chip" data-km="10">10</button>
+          </div>
+        </div>
+        <div class="modes">
+          <button class="mode" data-mode="bus">🚌<span>Bus</span></button>
+          <button class="mode" data-mode="go_train">🚆<span>GO Train</span></button>
+          <button class="mode" data-mode="bike">🚲<span>Bike</span></button>
+          <button class="mode" data-mode="walk">🚶<span>Walk</span></button>
+          <button class="mode" data-mode="car">🚗<span>Car</span></button>
+          <button class="mode" data-mode="refill">♻️<span>Refill</span></button>
+          <button class="mode" data-mode="errand">🛍️<span>Car-free errand</span></button>
+        </div>
+        <div class="result" id="logResult" aria-live="polite"></div>
+      </div>
+
+      <div class="card" id="scanCard">
+        <h2>Webcam scan <small class="muted">transit pass or refill receipt</small></h2>
+        <div class="scanbox">
+          <video id="video" playsinline muted></video>
+          <canvas id="canvas" hidden></canvas>
+          <div class="scanplaceholder" id="scanPlaceholder">📷 Camera off</div>
+        </div>
+        <div class="row gap">
+          <button class="btn" id="camBtn">Start camera</button>
+          <button class="btn primary" id="snapBtn" disabled>Scan</button>
+          <label class="btn ghost">Upload photo<input type="file" id="fileInput" accept="image/*" hidden></label>
+        </div>
+        <div id="scanOut" aria-live="polite"></div>
+        <p class="note">The photo is read in memory and never saved. Nothing is logged until you confirm.</p>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <h2>Your dashboard <small class="muted" id="dashName"></small></h2>
+        <div class="tiles">
+          <div class="tile"><div class="big" id="tKg">0</div><div class="lbl">kg CO2e avoided <em>(estimated)</em></div></div>
+          <div class="tile"><div class="big" id="tStreak">0</div><div class="lbl">day car-free streak</div></div>
+          <div class="tile"><div class="big" id="tLevel">1</div><div class="lbl">level</div>
+            <div class="bar"><div id="tLevelBar"></div></div><div class="tiny" id="tLevelNext"></div></div>
+        </div>
+        <h3>Last 7 days <small class="muted">kg CO2e avoided</small></h3>
+        <div id="weekChart" class="chart"></div>
+      </div>
+
+      <div class="card">
+        <h2>Badges</h2>
+        <div class="badges" id="badgeRow"></div>
+      </div>
+
+      <div class="card">
+        <h2>Zone challenge: car-free week</h2>
+        <div id="challengeHome"></div>
+      </div>
+
+      <div class="card">
+        <h2>Recent actions</h2>
+        <ul class="recent" id="recent"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ NEIGHBOURHOOD ============ -->
+<section id="tab-hood" class="tabpane">
+  <div class="grid hood">
+    <div class="col wide">
+      <div class="card mapcard">
+        <h2>Oakville zones by Green Index</h2>
+        <div id="map"></div>
+        <div class="legend" id="mapLegend"></div>
+        <p class="note">Zone shapes are approximate. Green Index = kg CO2e avoided in the zone over 7 days against a 20 kg target.</p>
+      </div>
+      <div class="card">
+        <h2>3D zone view <small class="muted">height and colour follow Green Index</small></h2>
+        <div id="view3d" class="view3d"><button class="btn" id="load3d">Load 3D view</button></div>
+        <p class="note">Drag to spin, scroll to zoom. A bus and a bike rack sit on your zone.</p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card" id="zoneCard"><h2>Zone card</h2><p class="muted">Click a zone on the map.</p></div>
+      <div class="card"><h2>Weekly challenge</h2><div id="challengeHood"></div></div>
+      <div class="card">
+        <h2>Team board</h2>
+        <div class="seg" role="tablist"><button class="segb active" data-board="zones">Zones</button><button class="segb" data-board="users">People</button></div>
+        <ol class="board" id="board"></ol>
+      </div>
+      <div class="card">
+        <h2>What if…</h2>
+        <label for="whatif" class="whatlbl">…<b id="whatPct">20</b>% more bus trips were taken this week?</label>
+        <input type="range" id="whatif" min="0" max="100" step="5" value="20">
+        <div id="whatChart" class="chart"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROFILE ============ -->
+<section id="tab-profile" class="tabpane">
+  <div class="grid profile">
+    <div class="col">
+      <div class="card">
+        <div class="row between"><h2>Profile</h2>
+          <div class="row gap"><select id="profileSwitch" aria-label="Switch user"></select><button class="btn ghost" id="newUserBtn">+ New user</button></div>
+        </div>
+        <form id="profileForm" autocomplete="off">
+          <div class="profhead">
+            <label class="avatar xl editable" id="pAvatar" title="Change picture"><input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" hidden></label>
+            <div class="grow">
+              <input class="namein" name="name" id="pName" required maxlength="160" placeholder="Name">
+              <input name="status" id="pStatus" maxlength="160" placeholder="Status: what's on your mind, where you're heading…">
+              <div class="tiny muted" id="pZoneLine"></div>
+              <div class="pstats" id="pStats"></div>
+            </div>
+          </div>
+          <div class="fields">
+            <label>Email<input type="email" name="email" id="pEmail" maxlength="160"></label>
+            <label>Phone<input type="tel" name="phone" id="pPhone" maxlength="20"></label>
+            <label>School<input name="school" id="pSchool" maxlength="160"></label>
+            <label>Home zone<select name="zone_id" id="pZone"></select></label>
+            <label class="full">About<textarea name="bio" id="pBio" rows="3" maxlength="600"></textarea></label>
+          </div>
+          <div class="row gap"><button class="btn primary" type="submit">Save profile</button><button class="btn ghost" type="button" id="removeAvatar">Remove picture</button><span id="saveMsg" class="muted" aria-live="polite"></span></div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Data</h2>
+        <p><a class="btn" href="/api/export.xlsx">⬇ Download logs + factors (.xlsx)</a> <button class="btn ghost" id="sourcesBtn2">Sources</button></p>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h2>Friends</h2>
+        <ul class="friends" id="friends"></ul>
+        <div class="row gap"><select id="addFriendSel" aria-label="Add a friend"></select><button class="btn" id="addFriendBtn">Add friend</button></div>
+      </div>
+      <div class="card">
+        <h2>Badges</h2>
+        <div class="badges big" id="badgeGrid"></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>Sample users are demo data. Every CO2e figure is an <b>estimate</b> from cited factors. <button class="linkbtn" id="sourcesBtn">Sources</button></footer>
+
+<div class="modal" id="badgeModal" hidden><div class="modalbox pop"><div class="bigicon" id="bmIcon"></div><h2>Badge unlocked!</h2><p id="bmText"></p><button class="btn primary" id="bmClose">Nice</button></div></div>
+<div class="modal" id="sourcesModal" hidden><div class="modalbox wide"><div class="row between"><h2>Factors and sources</h2><button class="btn ghost" id="srcClose">Close</button></div><div id="sourcesBody"></div></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
