@@ -53,7 +53,24 @@ frontend/
                              # receipt-scanner, shopping-assistant, impact, profile
   lib/supabase.ts            # Supabase client + auth helpers
   lib/api.ts                 # Backend base URL (NEXT_PUBLIC_API_URL)
+  lib/demo.ts                # Demo mode: in-browser stand-in for the backend
 ```
+
+---
+
+## Try it without any accounts (demo mode)
+
+If the Supabase keys are not set, GreenQuest runs in **demo mode**: sign-in, the database and every AI call are simulated in the browser with sample data, so the frontend works on its own. No backend, Supabase, Gemini or Climatiq needed.
+
+```bash
+cd frontend
+npm install
+npm run dev        # open http://localhost:3000 and click "Explore the demo"
+```
+
+**On Vercel:** import the repo, set **Root Directory** to `frontend`, add no environment variables, and deploy.
+
+In demo mode you can log activities in plain English, complete missions, scan any photo as a receipt (it returns a sample analysis), run the shopping assistant, and see your plant grow. Data stays in your browser; the "Demo mode" button in the corner resets it. Set `NEXT_PUBLIC_DEMO_MODE=false` to force the real backend, or `true` to force demo mode even with keys set.
 
 ---
 

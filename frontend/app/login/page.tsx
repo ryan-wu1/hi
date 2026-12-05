@@ -3,6 +3,7 @@
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { authHelpers } from '@/lib/supabase';
+import { DEMO_MODE, demoSignIn, resetDemo } from '@/lib/demo';
 import { MdEmail, MdLock } from 'react-icons/md';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -242,6 +243,22 @@ export default function LoginPage() {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+
+        {/* Demo mode: one-click tour with sample data */}
+        {DEMO_MODE && (
+          <div className="mt-5 rounded-xl p-4 text-sm" style={{ backgroundColor: 'var(--mint-bg)', border: '1px solid #CFE3D6' }}>
+            <p className="mb-3" style={{ color: 'var(--sage-muted)' }}>
+              <strong style={{ color: '#1F3A2E' }}>Demo mode:</strong> no account or API keys needed. Any email and password works, or jump straight in with sample data.
+            </p>
+            <button
+              type="button"
+              onClick={() => { resetDemo('sample'); demoSignIn('demo@greenquest.app', false); router.push('/dashboard'); }}
+              className="w-full py-3 rounded-lg font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: "var(--button-green)" }}
+            >
+              🌱 Explore the demo
+            </button>
+          </div>
+        )}
 
         {/* Sign Up Link */}
         <p className="mt-6 text-center text-sm">
